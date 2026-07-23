@@ -11,135 +11,38 @@
 #pragma once
 
 #include "cocos2d.h"
+#include "Enemy.hpp"
+#include "Tower.hpp"
+#include "Projectile.hpp"
 #include <vector>
-
-class Enemy;
-class Tower;
-class Projectile;
 
 class GameScene : public cocos2d::Scene
 {
 public:
+    enum ChildTag {
+        None = 0,
+        kChildTagBackground,
+        kChildTagPath,
+        
+        kChildTagEnemy,
+        kChildTagPoint,
+        kChildTagLabelPoint,
+        kChildTagPlacementPreview,
+        
+        kChildTagProjectile,
+        kChildTagTower,
+        
+        kChildTagHUD,
+    };
+    
+public:
     static cocos2d::Scene* createScene();
-
     CREATE_FUNC(GameScene);
-
-    virtual bool init() override;
-
+    
 private:
-    // -------------------------------------------------------------------------
-    // Scene Setup
-    // -------------------------------------------------------------------------
-
-    void setupBackground();
-    void setupPath();
-    void setupEndpoints();
-    void setupUI();
-    void setupInput();
-
-    // -------------------------------------------------------------------------
-    // Game Loop
-    // -------------------------------------------------------------------------
-
-    void update(float deltaTime);
-
-    // -------------------------------------------------------------------------
-    // Enemy
-    // -------------------------------------------------------------------------
-
-    void spawnEnemy();
-    void updateEnemies(float deltaTime);
-    void removeFinishedEnemies();
-
-    // -------------------------------------------------------------------------
-    // Towers
-    // -------------------------------------------------------------------------
-
-    void updateTowers(float deltaTime);
-    void fireTower(Tower* tower);
-
-    // -------------------------------------------------------------------------
-    // Projectiles
-    // -------------------------------------------------------------------------
-
-    void updateProjectiles(float deltaTime);
-    void removeFinishedProjectiles();
-
-    // -------------------------------------------------------------------------
-    // Placement
-    // -------------------------------------------------------------------------
-
-    void updatePlacementPreview();
-    bool isValidTowerPlacement(
-        const cocos2d::Vec2& position
-    ) const;
-
-    bool isInsidePlayableArea(
-        const cocos2d::Vec2& position
-    ) const;
-
-    bool isOutsidePath(
-        const cocos2d::Vec2& position
-    ) const;
-
-    bool isFarEnoughFromTowers(
-        const cocos2d::Vec2& position
-    ) const;
-
-    // -------------------------------------------------------------------------
-    // Input
-    // -------------------------------------------------------------------------
-
-    void onMouseMove(
-        cocos2d::Event* event
-    );
-
-    void onMouseDown(
-        cocos2d::EventMouse* mouseEvent
-    );
-
-//    void onMouseUp(
-//        cocos2d::Event* event
-//    );
-
-    void onKeyPressed(
-        cocos2d::EventKeyboard::KeyCode keyCode,
-        cocos2d::Event* event
-    );
-
-    // -------------------------------------------------------------------------
-    // Buy Tower
-    // -------------------------------------------------------------------------
-
-    void enterPlacementMode();
-    void cancelPlacementMode();
-    void placeTower();
-
-    // -------------------------------------------------------------------------
-    // Game State
-    // -------------------------------------------------------------------------
-
-    void loseLife();
-
-    void enterGameOver();
-
-    void restartGame();
-
-    // -------------------------------------------------------------------------
-    // UI
-    // -------------------------------------------------------------------------
-
-    void updateHUD();
-
-    void updateBuyButton();
-
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
-
-    cocos2d::Vec2 getMousePosition(
-        cocos2d::EventMouse* eventMouse
-    ) const;
+    virtual bool init() override;
+    virtual void update(float deltaTime) override;
+    virtual void onEnter() override;
 
 private:
     // -------------------------------------------------------------------------
@@ -201,9 +104,103 @@ private:
     // Gameplay Objects
     // -------------------------------------------------------------------------
 
-    std::vector<Enemy*> _enemies;
-    std::vector<Tower*> _towers;
-    std::vector<Projectile*> _projectiles;
+    cocos2d::Vector<Enemy*> _enemies;
+    cocos2d::Vector<Tower*> _towers;
+    cocos2d::Vector<Projectile*> _projectiles;
+    
+private:
+    void _initValues();
+    void _initObjects();
+    // -------------------------------------------------------------------------
+    // Scene Setup
+    // -------------------------------------------------------------------------
+
+    void setupBackground();
+    void setupPath();
+    void setupEndpoints();
+    void setupUI();
+    void setupInput();
+
+    // -------------------------------------------------------------------------
+    // Enemy
+    // -------------------------------------------------------------------------
+
+    void spawnEnemy();
+    void updateEnemies(float deltaTime);
+    void removeFinishedEnemies();
+
+    // -------------------------------------------------------------------------
+    // Towers
+    // -------------------------------------------------------------------------
+
+    void updateTowers(float deltaTime);
+    void fireTower(Tower* tower);
+
+    // -------------------------------------------------------------------------
+    // Projectiles
+    // -------------------------------------------------------------------------
+
+    void updateProjectiles(float deltaTime);
+    void removeFinishedProjectiles();
+
+    // -------------------------------------------------------------------------
+    // Placement
+    // -------------------------------------------------------------------------
+
+    void updatePlacementPreview();
+    bool isValidTowerPlacement(const cocos2d::Vec2& position) const;
+
+    bool isInsidePlayableArea(const cocos2d::Vec2& position) const;
+
+    bool isOutsidePath(const cocos2d::Vec2& position) const;
+
+    bool isFarEnoughFromTowers(const cocos2d::Vec2& position) const;
+
+    // -------------------------------------------------------------------------
+    // Input
+    // -------------------------------------------------------------------------
+
+    void onMouseMove(cocos2d::EventMouse* mouseEvent);
+    void onMouseDown(cocos2d::EventMouse* mouseEvent);
+
+    void onKeyPressed(
+        cocos2d::EventKeyboard::KeyCode keyCode,
+        cocos2d::Event* event
+    );
+
+    // -------------------------------------------------------------------------
+    // Buy Tower
+    // -------------------------------------------------------------------------
+
+    void enterPlacementMode();
+    void cancelPlacementMode();
+    void placeTower();
+
+    // -------------------------------------------------------------------------
+    // Game State
+    // -------------------------------------------------------------------------
+
+    void loseLife();
+
+    void enterGameOver();
+
+    void restartGame();
+
+    // -------------------------------------------------------------------------
+    // UI
+    // -------------------------------------------------------------------------
+
+    void updateHUD();
+
+    void updateBuyButton();
+
+    // -------------------------------------------------------------------------
+    // Helpers
+    // -------------------------------------------------------------------------
+
+    cocos2d::Vec2 getMousePosition(
+        cocos2d::EventMouse* eventMouse
+    ) const;
 };
 
 #endif /* GameScene_hpp */

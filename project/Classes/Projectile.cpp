@@ -40,19 +40,19 @@ bool Projectile::init(
     {
         return false;
     }
+    
+    _render(position, direction);
 
-    _damage =
-        Constants::PROJECTILE_DAMAGE;
+    return true;
+}
 
+void Projectile::_render(const cocos2d::Vec2& position,
+                         const cocos2d::Vec2& direction) {
+    _damage = Constants::PROJECTILE_DAMAGE;
     _direction = direction;
-
-    if (_direction.lengthSquared() <=
-        Constants::EPSILON)
-    {
+    if (_direction.lengthSquared() <= Constants::EPSILON) {
         _direction = Vec2::UNIT_X;
-    }
-    else
-    {
+    } else {
         _direction.normalize();
     }
 
@@ -63,12 +63,6 @@ bool Projectile::init(
     // -------------------------------------------------------------------------
 
     _visual = DrawNode::create();
-
-    if (!_visual)
-    {
-        return false;
-    }
-
     _visual->drawSolidCircle(
         Vec2::ZERO,
         Constants::PROJECTILE_RADIUS,
@@ -82,30 +76,17 @@ bool Projectile::init(
         )
     );
 
-    addChild(_visual);
-
-    return true;
+    addChild(_visual, kChildTagVisual);
 }
 
-void Projectile::updateProjectile(float deltaTime)
-{
-    const float movementDistance =
-        Constants::PROJECTILE_SPEED *
-        deltaTime;
-
-    setPosition(
-        getPosition() +
-        _direction * movementDistance
-    );
+void Projectile::updateProjectile(float deltaTime) {
+    const float movementDistance = Constants::PROJECTILE_SPEED * deltaTime;
+    setPosition(getPosition() + _direction * movementDistance);
 }
 
-bool Projectile::isOutsideScreen() const
-{
-    const Vec2 position =
-        getPosition();
-
-    const float radius =
-        Constants::PROJECTILE_RADIUS;
+bool Projectile::isOutsideScreen() const {
+    const Vec2 position = getPosition();
+    const float radius = Constants::PROJECTILE_RADIUS;
 
     return
         position.x + radius < 0.0f ||
@@ -118,60 +99,29 @@ bool Projectile::checkCollision(
     const Enemy* enemy
 ) const
 {
-    if (!enemy)
-    {
+    if (!enemy) {
         return false;
     }
 
-    if (enemy->isDead() ||
-        enemy->hasReachedEnd())
-    {
+    if (enemy->isDead() || enemy->hasReachedEnd()) {
         return false;
     }
 
-    const Rect enemyBounds =
-        enemy->getBounds();
-
-    const Vec2 projectilePosition =
-        getPosition();
+    const Rect enemyBounds = enemy->getBounds();
+    const Vec2 projectilePosition = getPosition();
 
     // Clamp the projectile center to the
     // closest point inside the enemy rectangle.
-    const float closestX =
-        std::max(
-            enemyBounds.getMinX(),
-            std::min(
-                projectilePosition.x,
-                enemyBounds.getMaxX()
-            )
-        );
 
-    const float closestY =
-        std::max(
-            enemyBounds.getMinY(),
-            std::min(
-                projectilePosition.y,
-                enemyBounds.getMaxY()
-            )
-        );
+    const float closestX = clampf(projectilePosition.x, enemyBounds.getMinX(), enemyBounds.getMaxX());
+    const float closestY = clampf(projectilePosition.y, enemyBounds.getMinY(), enemyBounds.getMaxY());
 
-    const float dx =
-        projectilePosition.x -
-        closestX;
+    const float dx = projectilePosition.x - closestX;
+    const float dy = projectilePosition.y - closestY;
+    const float distanceSquared = dx * dx + dy * dy;
+    const float radius = Constants::PROJECTILE_RADIUS;
 
-    const float dy =
-        projectilePosition.y -
-        closestY;
-
-    const float distanceSquared =
-        dx * dx +
-        dy * dy;
-
-    const float radius =
-        Constants::PROJECTILE_RADIUS;
-
-    return distanceSquared <=
-           radius * radius;
+    return distanceSquared <= radius * radius;
 }
 
 int Projectile::getDamage() const

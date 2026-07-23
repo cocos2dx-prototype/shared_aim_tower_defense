@@ -10,20 +10,6 @@
 
 USING_NS_CC;
 
-Tower* Tower::create()
-{
-    Tower* tower = new Tower();
-
-    if (tower && tower->init())
-    {
-        tower->autorelease();
-        return tower;
-    }
-
-    delete tower;
-    return nullptr;
-}
-
 bool Tower::init()
 {
     if (!Node::init())
@@ -31,6 +17,13 @@ bool Tower::init()
         return false;
     }
 
+    _initValues();
+    _initObjects();
+
+    return true;
+}
+
+void Tower::_initValues() {
     _aimPosition = Vec2(
         Constants::DEFAULT_AIM_X,
         Constants::DEFAULT_AIM_Y
@@ -39,17 +32,14 @@ bool Tower::init()
     _fireDirection = Vec2::UNIT_X;
 
     _fireTimer = 0.0f;
+}
 
+void Tower::_initObjects() {
     // -------------------------------------------------------------------------
     // Tower Body
     // -------------------------------------------------------------------------
 
     _body = DrawNode::create();
-
-    if (!_body)
-    {
-        return false;
-    }
 
     _body->drawSolidCircle(
         Vec2::ZERO,
@@ -64,7 +54,7 @@ bool Tower::init()
         )
     );
 
-    addChild(_body);
+    addChild(_body, kChildTagBody);
 
     // -------------------------------------------------------------------------
     // Tower Barrel
@@ -72,20 +62,9 @@ bool Tower::init()
 
     _barrel = DrawNode::create();
 
-    if (!_barrel)
-    {
-        return false;
-    }
-
-    const float barrelStart =
-        Constants::TOWER_BARREL_OFFSET;
-
-    const float barrelEnd =
-        Constants::TOWER_BARREL_OFFSET +
-        Constants::TOWER_BARREL_LENGTH;
-
-    const float halfWidth =
-        Constants::TOWER_BARREL_WIDTH * 0.5f;
+    const float barrelStart = Constants::TOWER_BARREL_OFFSET;
+    const float barrelEnd = Constants::TOWER_BARREL_OFFSET + Constants::TOWER_BARREL_LENGTH;
+    const float halfWidth = Constants::TOWER_BARREL_WIDTH * 0.5f;
 
     _barrel->drawSolidRect(
         Vec2(
@@ -101,9 +80,7 @@ bool Tower::init()
         Color4F::WHITE
     );
 
-    addChild(_barrel);
-
-    return true;
+    addChild(_barrel, kChildTagBarrel);
 }
 
 void Tower::updateTower(float deltaTime)

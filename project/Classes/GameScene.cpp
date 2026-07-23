@@ -6,30 +6,30 @@
 //
 
 #include "GameScene.hpp"
-
 #include "Constants.h"
-#include "Enemy.hpp"
-#include "Tower.hpp"
-#include "Projectile.hpp"
-
 #include <algorithm>
 #include <cmath>
 #include <string>
 
 USING_NS_CC;
 
-Scene* GameScene::createScene()
-{
+Scene* GameScene::createScene() {
     return GameScene::create();
 }
 
-bool GameScene::init()
-{
+bool GameScene::init() {
     if (!Scene::init())
     {
         return false;
     }
+    
+    _initValues();
+    _initObjects();
 
+    return true;
+}
+
+void GameScene::_initValues() {
     _lives = Constants::STARTING_LIVES;
     _money = Constants::STARTING_MONEY;
     _score = Constants::STARTING_SCORE;
@@ -47,19 +47,9 @@ bool GameScene::init()
     _isPlacementValid = false;
 
     _isMouseDown = false;
+}
 
-    // -------------------------------------------------------------------------
-    // Layers
-    // -------------------------------------------------------------------------
-
-    _gameplayLayer = Node::create();
-
-    addChild(_gameplayLayer);
-
-    _uiLayer = Node::create();
-
-    addChild(_uiLayer);
-
+void GameScene::_initObjects() {
     // -------------------------------------------------------------------------
     // Setup
     // -------------------------------------------------------------------------
@@ -70,12 +60,13 @@ bool GameScene::init()
     setupUI();
     setupInput();
 
-    scheduleUpdate();
-
     updateHUD();
     updateBuyButton();
+}
 
-    return true;
+void GameScene::onEnter() {
+    Scene::onEnter();
+    scheduleUpdate();
 }
 
 void GameScene::setupBackground()
@@ -98,9 +89,9 @@ void GameScene::setupBackground()
         backgroundColor
     );
 
-    _gameplayLayer->addChild(
+    this->addChild(
         _background,
-        -100
+        kChildTagBackground
     );
 }
 
@@ -213,9 +204,9 @@ void GameScene::setupPath()
         pathColor
     );
 
-    _gameplayLayer->addChild(
+    this->addChild(
         _path,
-        -10
+        kChildTagPath
     );
 }
 
@@ -241,9 +232,9 @@ void GameScene::setupEndpoints()
         Constants::WAYPOINT_A_Y
     );
 
-    _gameplayLayer->addChild(
+    this->addChild(
         pointA,
-        0
+        kChildTagPoint
     );
 
     Label* labelA =
@@ -262,9 +253,9 @@ void GameScene::setupEndpoints()
         Constants::WAYPOINT_A_Y
     );
 
-    _uiLayer->addChild(
+    this->addChild(
         labelA,
-        1
+                   kChildTagLabelPoint
     );
 
     // -------------------------------------------------------------------------
@@ -291,9 +282,9 @@ void GameScene::setupEndpoints()
         Constants::WAYPOINT_B_Y
     );
 
-    _gameplayLayer->addChild(
+    this->addChild(
         pointB,
-        0
+        kChildTagPoint
     );
 
     Label* labelB =
@@ -312,9 +303,9 @@ void GameScene::setupEndpoints()
         Constants::WAYPOINT_B_Y
     );
 
-    _uiLayer->addChild(
+    this->addChild(
         labelB,
-        1
+                   kChildTagLabelPoint
     );
 }
 
@@ -345,9 +336,9 @@ void GameScene::setupUI()
         Color4B::WHITE
     );
 
-    _uiLayer->addChild(
+    this->addChild(
         _livesLabel,
-        100
+                   kChildTagHUD
     );
 
     // -------------------------------------------------------------------------
@@ -376,9 +367,9 @@ void GameScene::setupUI()
         Color4B::WHITE
     );
 
-    _uiLayer->addChild(
+    this->addChild(
         _moneyLabel,
-        100
+                   kChildTagHUD
     );
 
     // -------------------------------------------------------------------------
@@ -408,9 +399,9 @@ void GameScene::setupUI()
         Color4B::WHITE
     );
 
-    _uiLayer->addChild(
+    this->addChild(
         _scoreLabel,
-        100
+                   kChildTagHUD
     );
 
     // -------------------------------------------------------------------------
@@ -450,9 +441,9 @@ void GameScene::setupUI()
         Constants::BUY_BUTTON_CENTER_Y
     );
 
-    _uiLayer->addChild(
+    this->addChild(
         _buyButtonBackground,
-        100
+                   kChildTagHUD
     );
 
     _buyTowerLabel =
@@ -471,9 +462,9 @@ void GameScene::setupUI()
         Color4B::WHITE
     );
 
-    _uiLayer->addChild(
+    this->addChild(
         _buyTowerLabel,
-        101
+                   kChildTagHUD
     );
 
     // -------------------------------------------------------------------------
@@ -487,9 +478,9 @@ void GameScene::setupUI()
         false
     );
 
-    _gameplayLayer->addChild(
+    this->addChild(
         _placementPreview,
-        50
+                   kChildTagPlacementPreview
     );
 
     // -------------------------------------------------------------------------
@@ -517,9 +508,9 @@ void GameScene::setupUI()
         false
     );
 
-    _uiLayer->addChild(
+    this->addChild(
         _gameOverLabel,
-        200
+        kChildTagHUD
     );
 
     _gameOverScoreLabel =
@@ -542,9 +533,9 @@ void GameScene::setupUI()
         false
     );
 
-    _uiLayer->addChild(
+    this->addChild(
         _gameOverScoreLabel,
-        200
+        kChildTagHUD
     );
 
     _restartLabel =
@@ -568,59 +559,29 @@ void GameScene::setupUI()
         false
     );
 
-    _uiLayer->addChild(
+    this->addChild(
         _restartLabel,
-        200
+        kChildTagHUD
     );
 }
 
-void GameScene::setupInput()
-{
-    auto mouseListener =
-        EventListenerMouse::create();
+void GameScene::setupInput() {
+    auto mouseListener = EventListenerMouse::create();
 
-    mouseListener->onMouseMove =
-        CC_CALLBACK_1(
-            GameScene::onMouseMove,
-            this
-        );
+    mouseListener->onMouseMove = CC_CALLBACK_1(GameScene::onMouseMove, this);
+    mouseListener->onMouseDown = CC_CALLBACK_1(GameScene::onMouseDown, this);
 
-    mouseListener->onMouseDown =
-        CC_CALLBACK_1(
-            GameScene::onMouseDown,
-            this
-        );
+    _eventDispatcher->addEventListenerWithSceneGraphPriority(mouseListener, this);
 
-//    mouseListener->onMouseUp =
-//        CC_CALLBACK_1(
-//            GameScene::onMouseUp,
-//            this
-//        );
-
-    _eventDispatcher->addEventListenerWithSceneGraphPriority(
-        mouseListener,
-        this
-    );
-
-    auto keyboardListener =
-        EventListenerKeyboard::create();
-
-    keyboardListener->onKeyPressed =
-        CC_CALLBACK_2(
-            GameScene::onKeyPressed,
-            this
-        );
-
-    _eventDispatcher->addEventListenerWithSceneGraphPriority(
-        keyboardListener,
-        this
-    );
+    auto keyboardListener = EventListenerKeyboard::create();
+    keyboardListener->onKeyPressed = CC_CALLBACK_2(GameScene::onKeyPressed, this);
+    
+    _eventDispatcher->addEventListenerWithSceneGraphPriority(keyboardListener, this);
 }
 
 void GameScene::update(float deltaTime)
 {
-    if (_isGameOver)
-    {
+    if (_isGameOver) {
         return;
     }
 
@@ -639,64 +600,36 @@ void GameScene::update(float deltaTime)
         spawnEnemy();
     }
 
-    // -------------------------------------------------------------------------
-    // Enemy Movement
-    // -------------------------------------------------------------------------
-
     updateEnemies(deltaTime);
-
-    // -------------------------------------------------------------------------
-    // Towers
-    // -------------------------------------------------------------------------
-
     updateTowers(deltaTime);
-
-    // -------------------------------------------------------------------------
-    // Projectiles
-    // -------------------------------------------------------------------------
-
     updateProjectiles(deltaTime);
 
-    // -------------------------------------------------------------------------
-    // Placement Preview
-    // -------------------------------------------------------------------------
-
-    if (_isPlacementMode)
-    {
+    if (_isPlacementMode) {
         updatePlacementPreview();
     }
 
     updateHUD();
 }
 
-void GameScene::spawnEnemy()
-{
-    Enemy* enemy =
-        Enemy::create();
-
-    if (!enemy)
-    {
+void GameScene::spawnEnemy() {
+    Enemy* enemy = Enemy::create();
+    if (!enemy) {
         return;
     }
 
-    _enemies.push_back(
+    _enemies.pushBack(
         enemy
     );
 
-    _gameplayLayer->addChild(
+    this->addChild(
         enemy,
-        20
+        kChildTagEnemy
     );
 }
 
-void GameScene::updateEnemies(
-    float deltaTime
-)
-{
-    for (Enemy* enemy : _enemies)
-    {
-        if (!enemy)
-        {
+void GameScene::updateEnemies(float deltaTime) {
+    for (Enemy* enemy : _enemies) {
+        if (!enemy) {
             continue;
         }
 
@@ -704,8 +637,7 @@ void GameScene::updateEnemies(
             deltaTime
         );
 
-        if (enemy->hasReachedEnd())
-        {
+        if (enemy->hasReachedEnd()) {
             loseLife();
         }
     }
@@ -713,166 +645,93 @@ void GameScene::updateEnemies(
     removeFinishedEnemies();
 }
 
-void GameScene::removeFinishedEnemies()
-{
-    auto iterator =
-        _enemies.begin();
+void GameScene::removeFinishedEnemies() {
+    auto iterator = _enemies.begin();
+    while (iterator != _enemies.end()) {
+        Enemy* enemy = *iterator;
 
-    while (iterator !=
-           _enemies.end())
-    {
-        Enemy* enemy =
-            *iterator;
-
-        if (enemy->isDead() ||
-            enemy->hasReachedEnd())
-        {
+        if (enemy->isDead() || enemy->hasReachedEnd()) {
             enemy->removeFromParent();
-
-            iterator =
-                _enemies.erase(
-                    iterator
-                );
-        }
-        else
-        {
+            iterator = _enemies.erase(iterator);
+        } else {
             ++iterator;
         }
     }
 }
 
-void GameScene::updateTowers(
-    float deltaTime
-)
-{
-    for (Tower* tower : _towers)
-    {
-        if (!tower)
-        {
+void GameScene::updateTowers(float deltaTime) {
+    for (Tower* tower : _towers) {
+        if (!tower) {
             continue;
         }
 
         // Every tower receives the
         // exact same mouse aim point.
 
-        tower->setAimPosition(
-            _mousePosition
-        );
+        tower->setAimPosition(_mousePosition);
+        tower->updateTower(deltaTime);
 
-        tower->updateTower(
-            deltaTime
-        );
-
-        if (tower->tryFire())
-        {
-            fireTower(
-                tower
-            );
+        if (tower->tryFire()) {
+            fireTower(tower);
         }
     }
 }
 
-void GameScene::fireTower(
-    Tower* tower
-)
-{
-    if (!tower)
-    {
+void GameScene::fireTower(Tower* tower) {
+    if (!tower) {
         return;
     }
 
-    const Vec2 spawnPosition =
-        tower->getProjectileSpawnPosition();
+    const Vec2 spawnPosition = tower->getProjectileSpawnPosition();
+    const Vec2 direction = tower->getFireDirection();
+    Projectile* projectile = Projectile::create(spawnPosition, direction);
 
-    const Vec2 direction =
-        tower->getFireDirection();
-
-    Projectile* projectile =
-        Projectile::create(
-            spawnPosition,
-            direction
-        );
-
-    if (!projectile)
-    {
+    if (!projectile) {
         return;
     }
 
-    _projectiles.push_back(
-        projectile
-    );
-
-    _gameplayLayer->addChild(
-        projectile,
-        40
-    );
+    _projectiles.pushBack(projectile);
+    this->addChild(projectile, kChildTagProjectile);
 }
 
-void GameScene::updateProjectiles(
-    float deltaTime
-)
-{
-    for (Projectile* projectile :
-         _projectiles)
-    {
-        if (!projectile)
-        {
+void GameScene::updateProjectiles(float deltaTime) {
+    for (Projectile* projectile : _projectiles) {
+        if (!projectile) {
             continue;
         }
 
-        projectile->updateProjectile(
-            deltaTime
-        );
+        projectile->updateProjectile(deltaTime);
 
-        if (projectile->isOutsideScreen())
-        {
-            projectile->removeFromParent();
-
+        if (projectile->isOutsideScreen()) {
+            projectile->removeFromParentAndCleanup(true);
             continue;
         }
 
-        bool projectileHit =
-            false;
+        bool projectileHit = false;
 
-        for (Enemy* enemy :
-             _enemies)
-        {
-            if (!enemy ||
-                enemy->isDead() ||
-                enemy->hasReachedEnd())
-            {
+        for (Enemy* enemy : _enemies) {
+            if (!enemy || enemy->isDead() || enemy->hasReachedEnd()) {
                 continue;
             }
 
-            if (!projectile->checkCollision(
-                    enemy))
-            {
+            if (!projectile->checkCollision(enemy)) {
                 continue;
             }
 
-            const bool destroyed =
-                enemy->takeDamage(
-                    projectile->getDamage()
-                );
+            const bool destroyed = enemy->takeDamage(projectile->getDamage());
 
-            if (destroyed)
-            {
+            if (destroyed) {
                 ++_score;
-
-                _money +=
-                    Constants::ENEMY_MONEY_REWARD;
+                _money += Constants::ENEMY_MONEY_REWARD;
             }
 
-            projectile->removeFromParent();
-
-            projectileHit =
-                true;
+            projectile->removeFromParentAndCleanup(true);
+            projectileHit = true;
 
             break;
         }
 
-        if (projectileHit)
-        {
+        if (projectileHit) {
             continue;
         }
     }
@@ -882,51 +741,31 @@ void GameScene::updateProjectiles(
 
 void GameScene::removeFinishedProjectiles()
 {
-    auto iterator =
-        _projectiles.begin();
+    auto iterator = _projectiles.begin();
+    
+    while (iterator != _projectiles.end()) {
+        Projectile* projectile = *iterator;
 
-    while (iterator !=
-           _projectiles.end())
-    {
-        Projectile* projectile =
-            *iterator;
-
-        if (!projectile ||
-            projectile->isOutsideScreen())
-        {
-            if (projectile)
-            {
-                projectile->removeFromParent();
+        if (!projectile || projectile->isOutsideScreen()) {
+            if (projectile) {
+                projectile->removeFromParentAndCleanup(true);
             }
 
-            iterator =
-                _projectiles.erase(
-                    iterator
-                );
-        }
-        else
-        {
+            iterator = _projectiles.erase(iterator);
+        } else {
             ++iterator;
         }
     }
 }
 
-void GameScene::updatePlacementPreview()
-{
-    if (!_placementPreview)
-    {
+void GameScene::updatePlacementPreview() {
+    if (!_placementPreview) {
         return;
     }
 
     _placementPreview->clear();
 
-    _placementPreview->setPosition(
-        _mousePosition
-    );
-
-    Vec2 direction =
-        _mousePosition -
-        _placementPreview->getPosition();
+    _placementPreview->setPosition(_mousePosition);
 
     // The preview is centered at the mouse,
     // so use the shared mouse aim direction
@@ -1022,68 +861,40 @@ bool GameScene::isValidTowerPlacement(
         isFarEnoughFromTowers(position);
 }
 
-bool GameScene::isInsidePlayableArea(
-    const Vec2& position
-) const
-{
-    const float radius =
-        Constants::TOWER_RADIUS;
+bool GameScene::isInsidePlayableArea(const Vec2& position) const {
+    const float radius = Constants::TOWER_RADIUS;
 
-    if (position.x - radius < 0.0f)
-    {
+    if (position.x - radius < 0.0f) {
         return false;
     }
 
-    if (position.x + radius >
-        Constants::SCREEN_WIDTH)
-    {
+    if (position.x + radius > Constants::SCREEN_WIDTH) {
         return false;
     }
 
-    if (position.y - radius <
-        Constants::UI_EXCLUSION_MIN_Y)
-    {
+    if (position.y - radius < Constants::UI_EXCLUSION_MIN_Y) {
         return false;
     }
 
-    if (position.y + radius >
-        Constants::SCREEN_HEIGHT)
-    {
+    if (position.y + radius > Constants::SCREEN_HEIGHT) {
         return false;
     }
 
     return true;
 }
 
-bool GameScene::isOutsidePath(
-    const Vec2& position
-) const
-{
-    const float halfPathWidth =
-        Constants::PATH_WIDTH * 0.5f;
-
-    const float towerRadius =
-        Constants::TOWER_RADIUS;
-
-    const float clearance =
-        halfPathWidth +
-        towerRadius;
+bool GameScene::isOutsidePath(const Vec2& position) const {
+    const float halfPathWidth = Constants::PATH_WIDTH * 0.5f;
+    const float towerRadius = Constants::TOWER_RADIUS;
+    const float clearance = halfPathWidth + towerRadius;
 
     // -------------------------------------------------------------------------
     // Horizontal segment 1
     // -------------------------------------------------------------------------
 
-    if (position.x >=
-            Constants::WAYPOINT_A_X -
-            clearance &&
-        position.x <=
-            Constants::WAYPOINT_1_X +
-            clearance &&
-        std::abs(
-            position.y -
-            Constants::WAYPOINT_A_Y
-        ) <= clearance)
-    {
+    if (position.x >= Constants::WAYPOINT_A_X - clearance &&
+        position.x <= Constants::WAYPOINT_1_X + clearance &&
+        std::abs(position.y - Constants::WAYPOINT_A_Y) <= clearance) {
         return false;
     }
 
@@ -1091,17 +902,9 @@ bool GameScene::isOutsidePath(
     // Vertical segment 1
     // -------------------------------------------------------------------------
 
-    if (position.y >=
-            Constants::WAYPOINT_2_Y -
-            clearance &&
-        position.y <=
-            Constants::WAYPOINT_1_Y +
-            clearance &&
-        std::abs(
-            position.x -
-            Constants::WAYPOINT_1_X
-        ) <= clearance)
-    {
+    if (position.y >= Constants::WAYPOINT_2_Y - clearance &&
+        position.y <= Constants::WAYPOINT_1_Y + clearance &&
+        std::abs(position.x - Constants::WAYPOINT_1_X) <= clearance) {
         return false;
     }
 
@@ -1109,17 +912,9 @@ bool GameScene::isOutsidePath(
     // Horizontal segment 2
     // -------------------------------------------------------------------------
 
-    if (position.x >=
-            Constants::WAYPOINT_2_X -
-            clearance &&
-        position.x <=
-            Constants::WAYPOINT_3_X +
-            clearance &&
-        std::abs(
-            position.y -
-            Constants::WAYPOINT_2_Y
-        ) <= clearance)
-    {
+    if (position.x >= Constants::WAYPOINT_2_X - clearance &&
+        position.x <= Constants::WAYPOINT_3_X + clearance &&
+        std::abs(position.y - Constants::WAYPOINT_2_Y) <= clearance) {
         return false;
     }
 
@@ -1127,17 +922,9 @@ bool GameScene::isOutsidePath(
     // Vertical segment 2
     // -------------------------------------------------------------------------
 
-    if (position.y >=
-            Constants::WAYPOINT_3_Y -
-            clearance &&
-        position.y <=
-            Constants::WAYPOINT_4_Y +
-            clearance &&
-        std::abs(
-            position.x -
-            Constants::WAYPOINT_3_X
-        ) <= clearance)
-    {
+    if (position.y >= Constants::WAYPOINT_3_Y - clearance &&
+        position.y <= Constants::WAYPOINT_4_Y + clearance &&
+        std::abs(position.x - Constants::WAYPOINT_3_X) <= clearance) {
         return false;
     }
 
@@ -1145,43 +932,22 @@ bool GameScene::isOutsidePath(
     // Horizontal segment 3
     // -------------------------------------------------------------------------
 
-    if (position.x >=
-            Constants::WAYPOINT_4_X -
-            clearance &&
-        position.x <=
-            Constants::WAYPOINT_B_X +
-            clearance &&
-        std::abs(
-            position.y -
-            Constants::WAYPOINT_4_Y
-        ) <= clearance)
-    {
+    if (position.x >= Constants::WAYPOINT_4_X - clearance &&
+        position.x <= Constants::WAYPOINT_B_X + clearance &&
+        std::abs(position.y - Constants::WAYPOINT_4_Y) <= clearance) {
         return false;
     }
 
     return true;
 }
 
-bool GameScene::isFarEnoughFromTowers(
-    const Vec2& position
-) const
-{
-    for (Tower* tower :
-         _towers)
-    {
-        if (!tower)
-        {
+bool GameScene::isFarEnoughFromTowers(const Vec2& position) const {
+    for (Tower* tower : _towers) {
+        if (!tower) {
             continue;
         }
-
-        const float distance =
-            position.distance(
-                tower->getPosition()
-            );
-
-        if (distance <
-            Constants::TOWER_MIN_DISTANCE)
-        {
+        const float distance = position.distance(tower->getPosition());
+        if (distance < Constants::TOWER_MIN_DISTANCE) {
             return false;
         }
     }
@@ -1189,17 +955,8 @@ bool GameScene::isFarEnoughFromTowers(
     return true;
 }
 
-void GameScene::onMouseMove(
-    Event* event
-)
-{
-    EventMouse* mouseEvent =
-        dynamic_cast<EventMouse*>(
-            event
-        );
-
-    if (!mouseEvent)
-    {
+void GameScene::onMouseMove(EventMouse* mouseEvent) {
+    if (!mouseEvent) {
         return;
     }
 
@@ -1215,32 +972,20 @@ void GameScene::onMouseMove(
     }
 }
 
-void GameScene::onMouseDown(
-    EventMouse* mouseEvent
-)
-{
-    if (!mouseEvent)
-    {
+void GameScene::onMouseDown(EventMouse* mouseEvent) {
+    if (!mouseEvent) {
         return;
     }
 
-    _mousePosition =
-        Vec2(
-            mouseEvent->getCursorX(),
-            mouseEvent->getCursorY()
-        );
-
+    _mousePosition = Vec2(mouseEvent->getCursorX(), mouseEvent->getCursorY());
     auto mouseButton = mouseEvent->getMouseButton();
 
     // -------------------------------------------------------------------------
     // Game Over Restart
     // -------------------------------------------------------------------------
 
-    if (_isGameOver)
-    {
-        if (mouseButton ==
-            EventMouse::MouseButton::BUTTON_LEFT)
-        {
+    if (_isGameOver) {
+        if (mouseButton == EventMouse::MouseButton::BUTTON_LEFT) {
             restartGame();
         }
 
@@ -1251,11 +996,8 @@ void GameScene::onMouseDown(
     // Right Click Cancels Placement
     // -------------------------------------------------------------------------
 
-    if (mouseButton ==
-        EventMouse::MouseButton::BUTTON_RIGHT)
-    {
-        if (_isPlacementMode)
-        {
+    if (mouseButton == EventMouse::MouseButton::BUTTON_RIGHT) {
+        if (_isPlacementMode) {
             cancelPlacementMode();
         }
 
@@ -1266,18 +1008,14 @@ void GameScene::onMouseDown(
     // Left Click
     // -------------------------------------------------------------------------
 
-    if (mouseButton !=
-        EventMouse::MouseButton::BUTTON_LEFT)
-    {
+    if (mouseButton != EventMouse::MouseButton::BUTTON_LEFT) {
         return;
     }
 
-    if (_isPlacementMode)
-    {
+    if (_isPlacementMode) {
         updatePlacementPreview();
 
-        if (_isPlacementValid)
-        {
+        if (_isPlacementValid) {
             placeTower();
         }
 
@@ -1300,127 +1038,84 @@ void GameScene::onMouseDown(
         Constants::BUY_BUTTON_HEIGHT
     );
 
-    if (buttonRect.containsPoint(
-            _mousePosition))
-    {
+    if (buttonRect.containsPoint(_mousePosition)) {
         enterPlacementMode();
     }
 }
 
-void GameScene::onKeyPressed(
-    EventKeyboard::KeyCode keyCode,
-    Event* event
-)
-{
-    if (_isGameOver)
-    {
+void GameScene::onKeyPressed(EventKeyboard::KeyCode keyCode, Event* event) {
+    if (_isGameOver) {
         return;
     }
 
-    if (keyCode ==
-        EventKeyboard::KeyCode::KEY_ESCAPE)
-    {
-        if (_isPlacementMode)
-        {
+    if (keyCode == EventKeyboard::KeyCode::KEY_ESCAPE) {
+        if (_isPlacementMode) {
             cancelPlacementMode();
         }
     }
 }
 
-void GameScene::enterPlacementMode()
-{
-    if (_money <
-        Constants::TOWER_COST)
-    {
+void GameScene::enterPlacementMode() {
+    if (_money < Constants::TOWER_COST) {
         return;
     }
 
-    _isPlacementMode =
-        true;
+    _isPlacementMode = true;
 
-    _isPlacementValid =
-        false;
+    _isPlacementValid = false;
 
-    _placementPreview->setVisible(
-        true
-    );
+    _placementPreview->setVisible(true);
 
     updatePlacementPreview();
 }
 
-void GameScene::cancelPlacementMode()
-{
-    _isPlacementMode =
-        false;
+void GameScene::cancelPlacementMode() {
+    _isPlacementMode = false;
 
-    _isPlacementValid =
-        false;
+    _isPlacementValid = false;
 
-    if (_placementPreview)
-    {
-        _placementPreview->setVisible(
-            false
-        );
+    if (_placementPreview) {
+        _placementPreview->setVisible(false);
     }
 }
 
-void GameScene::placeTower()
-{
-    if (!_isPlacementMode)
-    {
+void GameScene::placeTower() {
+    if (!_isPlacementMode) {
         return;
     }
 
-    if (!_isPlacementValid)
-    {
+    if (!_isPlacementValid) {
         return;
     }
 
-    if (_money <
-        Constants::TOWER_COST)
-    {
+    if (_money < Constants::TOWER_COST) {
         cancelPlacementMode();
-
         return;
     }
 
-    Tower* tower =
-        Tower::create();
+    Tower* tower = Tower::create();
 
-    if (!tower)
-    {
+    if (!tower) {
         return;
     }
 
-    tower->setPosition(
-        _mousePosition
-    );
+    tower->setPosition(_mousePosition);
 
-    tower->setAimPosition(
-        _mousePosition
-    );
+    tower->setAimPosition(_mousePosition);
 
-    _towers.push_back(
-        tower
-    );
+    _towers.pushBack(tower);
 
-    _gameplayLayer->addChild(
-        tower,
-        30
-    );
+    this->addChild(tower, kChildTagTower);
 
-    _money -=
-        Constants::TOWER_COST;
+    _money -= Constants::TOWER_COST;
 
     cancelPlacementMode();
 
     updateHUD();
 }
 
-void GameScene::loseLife()
-{
-    if (_isGameOver)
-    {
+void GameScene::loseLife() {
+    if (_isGameOver) {
         return;
     }
 
@@ -1496,7 +1191,7 @@ void GameScene::restartGame()
     {
         if (enemy)
         {
-            enemy->removeFromParent();
+            enemy->removeFromParentAndCleanup(true);
         }
     }
 
@@ -1511,7 +1206,7 @@ void GameScene::restartGame()
     {
         if (tower)
         {
-            tower->removeFromParent();
+            tower->removeFromParentAndCleanup(true);
         }
     }
 
@@ -1526,7 +1221,7 @@ void GameScene::restartGame()
     {
         if (projectile)
         {
-            projectile->removeFromParent();
+            projectile->removeFromParentAndCleanup(true);
         }
     }
 

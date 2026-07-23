@@ -10,41 +10,28 @@
 
 USING_NS_CC;
 
-Enemy* Enemy::create()
-{
-    Enemy* enemy = new Enemy();
-
-    if (enemy && enemy->init())
-    {
-        enemy->autorelease();
-        return enemy;
-    }
-
-    delete enemy;
-    return nullptr;
-}
-
-bool Enemy::init()
-{
-    if (!Node::init())
-    {
+bool Enemy::init() {
+    if (!Node::init()) {
         return false;
     }
 
+    _initValues();
+    _initObjects();
+
+    return true;
+}
+
+void Enemy::_initValues() {
     _health = Constants::ENEMY_STARTING_HEALTH;
     _currentWaypointIndex = 0;
     _dead = false;
     _reachedEnd = false;
+}
 
+void Enemy::_initObjects() {
     _visual = DrawNode::create();
 
-    if (!_visual)
-    {
-        return false;
-    }
-
     const float halfSize = Constants::ENEMY_SIZE * 0.5f;
-
     _visual->drawSolidRect(
         Vec2(-halfSize, -halfSize),
         Vec2(halfSize, halfSize),
@@ -55,29 +42,22 @@ bool Enemy::init()
             1.0f
         )
     );
-
-    addChild(_visual);
-
+    addChild(_visual, kChildTagDrawNode);
     setPosition(
         Constants::WAYPOINT_A_X,
         Constants::WAYPOINT_A_Y
     );
-
-    return true;
 }
 
-void Enemy::updateEnemy(float deltaTime)
-{
-    if (_dead || _reachedEnd)
-    {
+void Enemy::updateEnemy(float deltaTime) {
+    if (_dead || _reachedEnd) {
         return;
     }
 
     moveTowardsNextWaypoint(deltaTime);
 }
 
-void Enemy::moveTowardsNextWaypoint(float deltaTime)
-{
+void Enemy::moveTowardsNextWaypoint(float deltaTime) {
     const Vec2 waypoints[] =
     {
         Vec2(
@@ -159,9 +139,7 @@ void Enemy::moveTowardsNextWaypoint(float deltaTime)
         {
             _reachedEnd = true;
         }
-    }
-    else
-    {
+    } else {
         setPosition(
             currentPosition +
             direction * movementDistance
